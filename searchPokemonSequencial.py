@@ -1,3 +1,6 @@
+import statistics
+import pandas as pd
+
 import requests
 import os
 import time
@@ -16,7 +19,7 @@ if __name__ == "__main__":
 
     # Coletando a lista de Pokémons
     response = requests.get(f"{BASE_URL}?limit={LIMIT}").json()
-    pokemonList = response["results"]
+    pokemon_list = response["results"]
 
     for i in range(EXECUCOES):
         print(f"\n--- Iniciando Rodada {i + 1} ---")
@@ -27,18 +30,18 @@ if __name__ == "__main__":
 
         # Coletando a lista (se quiser medir apenas o download, deixe fora do loop)
         response = requests.get(f"{BASE_URL}?limit={LIMIT}").json()
-        pokemonList = response["results"]
+        pokemon_list = response["results"]
 
         inicio = time.time()
         # Baixar as imagens dos Pokémons selecionados
-        for pokemon in pokemonList:
-            pokemonData = requests.get(f"{pokemon["url"]}").json()
-            name, imgUrl = pokemonData["name"], pokemonData["sprites"]["front_default"]
-            imgData = requests.get(imgUrl).content
-            filePath = os.path.join(OUTPUT_DIR, f"{name}.png")
+        for pokemon in pokemon_list:
+            pokemon_data = requests.get(pokemon["url"]).json()
+            name, imgUrl = pokemon_data["name"], pokemon_data["sprites"]["front_default"]
+            img_data = requests.get(imgUrl).content
+            file_path = os.path.join(OUTPUT_DIR, f"{name}.png")
 
-            with open(filePath, "wb") as f:
-                f.write(imgData)
+            with open(file_path, "wb") as f:
+                f.write(img_data)
 
             # print(f"Downloaded: {name}")
 
@@ -47,12 +50,29 @@ if __name__ == "__main__":
         tempos.append(tempo_rodada)
         print(f"Rodada {i + 1} concluída em: {tempo_rodada:.2f}s")
 
-
     # Cálculos finais
-    media = sum(tempos) / EXECUCOES
-    print(f"\n" + "="*30)
+    media = statistics.mean(tempos)
+    mediana = statistics.median(tempos)
+    desvio_padrao = statistics.stdev(tempos)
+
+    print("\n" + "=" * 40)
     print(f"RESULTADO FINAL ({LIMIT} Pokémons)")
-    print(f"Tempo Médio: {media:.2f} segundos")
-    print(f"Melhor Tempo: {min(tempos):.2f} segundos")
-    print(f"Pior Tempo: {max(tempos):.2f} segundos")
-    print("="*30)
+    print("=" * 40)
+
+    print(f"Tempo médio     : {media:.2f} s")
+    print(f"Mediana         : {mediana:.2f} s")
+    print(f"Desvio padrão   : {desvio_padrao:.2f} s")
+    print(f"Melhor tempo    : {min(tempos):.2f} s")
+    print(f"Pior tempo      : {max(tempos):.2f} s")
+
+    print("=" * 40)
+
+    # DataFrame
+    df = pd.DataFrame({
+        "Execução": range(1, len(tempos) + 1),
+        "Tempo (s)": tempos
+    })
+
+    nome_arquivo = f"sequencial_limit_{LIMIT}_execucoes_{EXECUCOES}.csv"
+
+    df.to_csv(nome_arquivo, index=False)
