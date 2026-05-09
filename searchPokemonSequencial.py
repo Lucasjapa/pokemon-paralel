@@ -7,6 +7,7 @@ import time
 
 BASE_URL = "https://pokeapi.co/api/v2/pokemon"
 OUTPUT_DIR = "pokemon_images_seq"
+RESULT_DIR = "results"
 
 if __name__ == "__main__":
     LIMIT = 100  # pode testar com 100, 500, 1000
@@ -75,4 +76,4 @@ if __name__ == "__main__":
 
     nome_arquivo = f"sequencial_limit_{LIMIT}_execucoes_{EXECUCOES}.csv"
 
-    df.to_csv(nome_arquivo, index=False)
+    df.to_csv(os.path.join(RESULT_DIR, nome_arquivo), index=False)
