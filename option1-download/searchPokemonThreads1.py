@@ -84,4 +84,7 @@ if __name__ == "__main__":
 
     nome_arquivo = f"threads1_limit_{LIMIT}_execucoes_{EXECUCOES}.csv"
 
-    df.to_csv(os.path.join(RESULT_DIR, nome_arquivo), index=False)
+    RESULT_DIR_LIMIT = os.path.join(RESULT_DIR, f"limit_{LIMIT}")
+    os.makedirs(RESULT_DIR_LIMIT, exist_ok=True)
+
+    df.to_csv(os.path.join(RESULT_DIR_LIMIT, nome_arquivo), index=False)
