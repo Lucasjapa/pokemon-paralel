@@ -42,7 +42,7 @@ def download_pokemon(img_url, name):
         print(f"Erro ao baixar {name}: {e}")
 
 if __name__ == "__main__":
-    LIMIT = 100  # pode testar com 100, 500, 1000
+    LIMIT = 1000  # pode testar com 100, 500, 1000
     EXECUCOES = 10
     tempos = []
 

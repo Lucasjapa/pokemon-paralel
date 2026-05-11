@@ -41,7 +41,7 @@ def download_pokemon(img_url, name):
 
 
 if __name__ == "__main__":
-    LIMIT = 100  # pode testar com 100, 500, 1000
+    LIMIT = 1000  # pode testar com 100, 500, 1000
     EXECUCOES = 10
     TP = 8
     tempos = []
