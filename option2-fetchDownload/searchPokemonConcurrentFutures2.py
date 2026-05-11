@@ -5,27 +5,52 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3 import Retry
 
 BASE_URL = "https://pokeapi.co/api/v2/pokemon"
 OUTPUT_DIR = "../option2-fetchDownload/pokemon_images_seq"
 RESULT_DIR = "../results"
 
+# Session global
+session = requests.Session()
+
+retry = Retry(
+    total=5,
+    backoff_factor=1,
+    status_forcelist=[429, 500, 502, 503, 504]
+)
+
+adapter = HTTPAdapter(max_retries=retry)
+
+session.mount("http://", adapter)
+session.mount("https://", adapter)
 
 def fetch_and_download(pokemon):
-    pokemon_data = requests.get(pokemon["url"]).json()
-    name = pokemon_data["name"]
-    img_url = pokemon_data["sprites"]["front_default"]
-    img_data = requests.get(img_url).content
+    try:
+        pokemon_data = session.get(
+            pokemon["url"],
+            timeout=30
+        ).json()
 
-    file_path = os.path.join(OUTPUT_DIR, f"{name}.png")
-    with open(file_path, "wb") as f:
-        f.write(img_data)
+        name = pokemon_data["name"]
+
+        img_url = pokemon_data["sprites"]["front_default"]
+        response = session.get(img_url, timeout=30)
+
+        file_path = os.path.join(OUTPUT_DIR, f"{name}.png")
+
+        with open(file_path, "wb") as f:
+            f.write(response.content)
+
+    except Exception as e:
+        print(f"Erro ao baixar {name}: {e}")
 
 
 if __name__ == "__main__":
-    LIMIT = 500  # pode testar com 100, 500, 1000
+    LIMIT = 100  # pode testar com 100, 500, 1000
     EXECUCOES = 10
-    TP = 16
+    TP = 8
     tempos = []
 
     # Criando pasta para salvar as imagens
