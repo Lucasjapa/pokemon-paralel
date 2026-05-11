@@ -12,7 +12,6 @@ BASE_URL = "https://pokeapi.co/api/v2/pokemon"
 OUTPUT_DIR = "../option1-download/pokemon_images_seq"
 RESULT_DIR = "../results"
 
-
 # Session global
 session = requests.Session()
 
@@ -65,7 +64,6 @@ if __name__ == "__main__":
             inicio = time.time()
 
             for pokemon in pokemon_list:
-
                 try:
                     pokemon_data = session.get(
                         pokemon["url"],
@@ -76,11 +74,7 @@ if __name__ == "__main__":
 
                     img_url = pokemon_data["sprites"]["front_default"]
 
-                    if img_url:
-                        data.append({
-                            "img_url": img_url,
-                            "name": name
-                        })
+                    data.append({"img_url": img_url, "name": name})
 
                 except Exception as e:
                     print(f"Erro em {pokemon['name']}: {e}")
