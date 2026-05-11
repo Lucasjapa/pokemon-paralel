@@ -10,7 +10,7 @@ OUTPUT_DIR = "pokemon_images_seq"
 RESULT_DIR = "results"
 
 if __name__ == "__main__":
-    LIMIT = 100  # pode testar com 100, 500, 1000
+    LIMIT = 1000  # pode testar com 100, 500, 1000
     EXECUCOES = 10
     tempos = []
 

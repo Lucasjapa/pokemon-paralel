@@ -5,34 +5,56 @@ from multiprocessing import Pool
 
 import pandas as pd
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3 import Retry
 
 BASE_URL = "https://pokeapi.co/api/v2/pokemon"
 OUTPUT_DIR = "../option1-download/pokemon_images_seq"
 RESULT_DIR = "../results"
 
 
-def download_pokemon(data):
-    img_url = data["img_url"]  # ✅
-    name = data["name"]
-    img_data = requests.get(img_url).content
-    file_path = os.path.join(OUTPUT_DIR, f"{name}.png")
+# Session global
+session = requests.Session()
 
-    with open(file_path, "wb") as f:
-        f.write(img_data)
+retry = Retry(
+    total=5,
+    backoff_factor=1,
+    status_forcelist=[429, 500, 502, 503, 504]
+)
+
+adapter = HTTPAdapter(max_retries=retry)
+
+session.mount("http://", adapter)
+session.mount("https://", adapter)
+
+
+def download_pokemon(data):
+    img_url = data["img_url"]
+    name = data["name"]
+
+    try:
+        response = session.get(img_url, timeout=30)
+
+        file_path = os.path.join(OUTPUT_DIR, f"{name}.png")
+
+        with open(file_path, "wb") as f:
+            f.write(response.content)
+
+    except Exception as e:
+        print(f"Erro ao baixar {name}: {e}")
 
 
 if __name__ == "__main__":
-    LIMIT = 100  # pode testar com 100, 500, 1000
+    LIMIT = 1000  # pode testar com 100, 500, 1000
     EXECUCOES = 10
-    TP = 32
+    TP = 8
+
     tempos = []
 
-    # Criando pasta para salvar as imagens
-    if not os.path.exists(OUTPUT_DIR):
-        os.makedirs(OUTPUT_DIR)
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-    # Coletando a lista de Pokémons
-    response = requests.get(f"{BASE_URL}?limit={LIMIT}").json()
+    response = session.get(f"{BASE_URL}?limit={LIMIT}", timeout=30).json()
+
     pokemon_list = response["results"]
 
     with Pool(processes=TP) as p:
@@ -41,12 +63,27 @@ if __name__ == "__main__":
             data = []
 
             inicio = time.time()
-            # Baixar as imagens dos Pokémons selecionados
-            for pokemon in pokemon_list:
-                pokemon_data = requests.get(pokemon["url"]).json()
-                name, img_url = pokemon_data["name"], pokemon_data["sprites"]["front_default"]
 
-                data.append({"img_url": img_url, "name": name})
+            for pokemon in pokemon_list:
+
+                try:
+                    pokemon_data = session.get(
+                        pokemon["url"],
+                        timeout=30
+                    ).json()
+
+                    name = pokemon_data["name"]
+
+                    img_url = pokemon_data["sprites"]["front_default"]
+
+                    if img_url:
+                        data.append({
+                            "img_url": img_url,
+                            "name": name
+                        })
+
+                except Exception as e:
+                    print(f"Erro em {pokemon['name']}: {e}")
 
             p.map(download_pokemon, data)
 
