@@ -6,28 +6,51 @@ import requests
 import os
 import time
 
+from requests.adapters import HTTPAdapter
+from urllib3 import Retry
+
 BASE_URL = "https://pokeapi.co/api/v2/pokemon"
 OUTPUT_DIR = "../option2-fetchDownload/pokemon_images_seq"
 RESULT_DIR = "../results"
 
+# Session global
+session = requests.Session()
+
+retry = Retry(
+    total=5,
+    backoff_factor=1,
+    status_forcelist=[429, 500, 502, 503, 504]
+)
+
+adapter = HTTPAdapter(max_retries=retry)
+
+session.mount("http://", adapter)
+session.mount("https://", adapter)
+
+
 def fetch_and_download(pokemon):
-    t_inicio = time.time()
-    pokemon_data = requests.get(pokemon["url"]).json()
-    name = pokemon_data["name"]
-    img_url = pokemon_data["sprites"]["front_default"]
-    img_data = requests.get(img_url).content
+    try:
+        pokemon_data = session.get(
+            pokemon["url"],
+            timeout=30
+        ).json()
+        name = pokemon_data["name"]
+        img_url = pokemon_data["sprites"]["front_default"]
+        response = session.get(img_url, timeout=30)
 
-    file_path = os.path.join(OUTPUT_DIR, f"{name}.png")
-    with open(file_path, "wb") as f:
-        f.write(img_data)
+        file_path = os.path.join(OUTPUT_DIR, f"{name}.png")
 
-    return time.time() - t_inicio  # retorna o tempo individual
+        with open(file_path, "wb") as f:
+            f.write(response.content)
+
+    except Exception as e:
+        print(f"Erro ao baixar {name}: {e}")
 
 
 if __name__ == "__main__":
-    LIMIT = 100  # pode testar com 100, 500, 1000
+    LIMIT = 1000  # pode testar com 100, 500, 1000
     EXECUCOES = 10
-    TP = 32
+    TP = 2
     tempos = []
 
     # Criando pasta para salvar as imagens
@@ -44,11 +67,7 @@ if __name__ == "__main__":
 
             inicio = time.time()
 
-            resultados = p.map(fetch_and_download, pokemon_list)
-            print(f"  Tempo médio por pokemon : {statistics.mean(resultados):.2f}s")
-            print(f"  Pior pokemon            : {max(resultados):.2f}s")
-
-            # print(f"Downloaded: {name}")
+            p.map(fetch_and_download, pokemon_list)
 
             fim = time.time()
             tempo_rodada = fim - inicio

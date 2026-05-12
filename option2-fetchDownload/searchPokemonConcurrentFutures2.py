@@ -67,7 +67,7 @@ if __name__ == "__main__":
 
             inicio = time.time()
 
-            list(executor.map(fetch_and_download, pokemon_list))
+            executor.map(fetch_and_download, pokemon_list)
 
             fim = time.time()
             tempo_rodada = fim - inicio
