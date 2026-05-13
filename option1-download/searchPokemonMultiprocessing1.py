@@ -2,10 +2,9 @@ import os
 import time
 from multiprocessing import Process
 
-import requests
-
 from config import BASE_URL, OUTPUT_DIR, RESULT_DIR, session
-from downloader import download_pokemon
+from utils import download_pokemon
+from utils import fetch_pokemon
 from stats import salvar_resultados
 
 if __name__ == "__main__":
@@ -18,7 +17,7 @@ if __name__ == "__main__":
         os.makedirs(OUTPUT_DIR)
 
     # Coletando a lista de Pokémons
-    response = requests.get(f"{BASE_URL}?limit={LIMIT}").json()
+    response = session.get(f"{BASE_URL}?limit={LIMIT}", timeout=30).json()
     pokemon_list = response["results"]
 
     for i in range(EXECUCOES):
@@ -26,24 +25,11 @@ if __name__ == "__main__":
         processes = []
 
         inicio = time.time()
-        # Baixar as imagens dos Pokémons selecionados
         for pokemon in pokemon_list:
-            try:
-                pokemon_data = session.get(
-                    pokemon["url"],
-                    timeout=30
-                ).json()
-
-                name = pokemon_data["name"]
-
-                img_url = pokemon_data["sprites"]["front_default"]
-
-                p = Process(target=download_pokemon, args=({"img_url": img_url, "name": name},))
-                processes.append(p)
-                p.start()
-
-            except Exception as e:
-                print(f"Erro em {pokemon['name']}: {e}")
+            job = fetch_pokemon(session, pokemon)
+            p = Process(target=download_pokemon, args=(job,))
+            processes.append(p)
+            p.start()
 
         for p in processes:
             p.join()

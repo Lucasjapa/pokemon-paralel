@@ -2,10 +2,9 @@ import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-import requests
-
 from config import BASE_URL, OUTPUT_DIR, RESULT_DIR, session
-from downloader import download_pokemon
+from utils import download_pokemon
+from utils import collect_pokemons
 from stats import salvar_resultados
 
 if __name__ == "__main__":
@@ -19,31 +18,17 @@ if __name__ == "__main__":
         os.makedirs(OUTPUT_DIR)
 
     # Coletando a lista de Pokémons
-    response = requests.get(f"{BASE_URL}?limit={LIMIT}").json()
+    response = session.get(f"{BASE_URL}?limit={LIMIT}").json()
+
     pokemon_list = response["results"]
 
     with ThreadPoolExecutor(max_workers=TP) as executor:
         for i in range(EXECUCOES):
             print(f"\n--- Iniciando Rodada {i + 1} ---")
-            data = []
 
             inicio = time.time()
-            # Baixar as imagens dos Pokémons selecionados
-            for pokemon in pokemon_list:
-                try:
-                    pokemon_data = session.get(
-                        pokemon["url"],
-                        timeout=30
-                    ).json()
 
-                    name = pokemon_data["name"]
-
-                    img_url = pokemon_data["sprites"]["front_default"]
-
-                    data.append({"img_url": img_url, "name": name})
-
-                except Exception as e:
-                    print(f"Erro em {pokemon['name']}: {e}")
+            data = collect_pokemons(session, pokemon_list)
 
             executor.map(download_pokemon, data)
 

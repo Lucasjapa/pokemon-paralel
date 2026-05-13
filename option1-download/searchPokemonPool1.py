@@ -3,7 +3,8 @@ import time
 from multiprocessing import Pool
 
 from config import BASE_URL, OUTPUT_DIR, RESULT_DIR, session
-from downloader import download_pokemon
+from utils import download_pokemon
+from utils import collect_pokemons
 from stats import salvar_resultados
 
 if __name__ == "__main__":
@@ -22,25 +23,10 @@ if __name__ == "__main__":
     with Pool(processes=TP) as p:
         for i in range(EXECUCOES):
             print(f"\n--- Iniciando Rodada {i + 1} ---")
-            data = []
 
             inicio = time.time()
 
-            for pokemon in pokemon_list:
-                try:
-                    pokemon_data = session.get(
-                        pokemon["url"],
-                        timeout=30
-                    ).json()
-
-                    name = pokemon_data["name"]
-
-                    img_url = pokemon_data["sprites"]["front_default"]
-
-                    data.append({"img_url": img_url, "name": name})
-
-                except Exception as e:
-                    print(f"Erro em {pokemon['name']}: {e}")
+            data = collect_pokemons(session, pokemon_list)
 
             p.map(download_pokemon, data)
 

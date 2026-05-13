@@ -2,10 +2,9 @@ import os
 import threading
 import time
 
-import requests
-
 from config import BASE_URL, OUTPUT_DIR, RESULT_DIR, session
-from downloader import download_pokemon
+from utils import download_pokemon
+from utils import fetch_pokemon
 from stats import salvar_resultados
 
 if __name__ == "__main__":
@@ -18,36 +17,20 @@ if __name__ == "__main__":
         os.makedirs(OUTPUT_DIR)
 
     # Coletando a lista de Pokémons
-    response = requests.get(f"{BASE_URL}?limit={LIMIT}").json()
+    response = session.get(f"{BASE_URL}?limit={LIMIT}").json()
     pokemon_list = response["results"]
 
     for i in range(EXECUCOES):
         print(f"\n--- Iniciando Rodada {i + 1} ---")
         threads = []
 
-        # Coletando a lista (se quiser medir apenas o download, deixe fora do loop)
-        response = requests.get(f"{BASE_URL}?limit={LIMIT}").json()
-        pokemon_list = response["results"]
-
         inicio = time.time()
-        # Baixar as imagens dos Pokémons selecionados
+
         for pokemon in pokemon_list:
-            try:
-                pokemon_data = session.get(
-                    pokemon["url"],
-                    timeout=30
-                ).json()
-
-                name = pokemon_data["name"]
-
-                img_url = pokemon_data["sprites"]["front_default"]
-
-                t = threading.Thread(target=download_pokemon, args=({"img_url": img_url, "name": name},))
-                threads.append(t)
-                t.start()
-
-            except Exception as e:
-                print(f"Erro em {pokemon['name']}: {e}")
+            job = fetch_pokemon(session, pokemon)
+            t = threading.Thread(target=download_pokemon, args=(job,))
+            threads.append(t)
+            t.start()
 
         for t in threads:
             t.join()
